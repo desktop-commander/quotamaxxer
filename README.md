@@ -138,4 +138,4 @@ Alpha. Working: a setup page to install, update and sign in the CLIs (tested on 
 - Grok Build and Antigravity can run third-party models; QuotaMaxxer pins their own.
 - On Windows the setup page runs sign-ins without a terminal; a CLI that insists on one may not show its paste-code prompt. Cancel and sign in at the machine if a sign-in stalls.
 
-Made by [Desktop Commander](https://desktopcommander.app). MIT licensed.
+Made by [Eduards Ruzga](https://www.linkedin.com/in/eduardruzga/), co-founder of [Desktop Commander](https://desktopcommander.app). MIT licensed.

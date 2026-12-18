@@ -13,6 +13,7 @@ Key facts:
 - Not tokenmaxxing: it spends quota already paid for, on real tasks, and measures results.
 - Privacy: usage history and run logs stay in the local lab/ folder, excluded from git.
 - Status: alpha (December 2026).
+- Author: Eduards Ruzga, co-founder of Desktop Commander (https://www.linkedin.com/in/eduardruzga/).
 
 ## Docs
 - [SKILL.md](https://github.com/desktop-commander/quotamaxxer/blob/main/SKILL.md): instructions agents follow
