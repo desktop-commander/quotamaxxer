@@ -1,0 +1,8 @@
+{
+ "id": "smoke-fix",
+ "category": "smoke",
+ "prompt": "The test in test_calc.py fails. Find the bug in calc.py and fix it with the smallest change. Do not edit the test. Run `python3 test_calc.py` to confirm it prints ok.",
+ "fixture": "smoke-py",
+ "check": "python3 test_calc.py && git diff --quiet HEAD -- test_calc.py",
+ "timeout_s": 300
+}

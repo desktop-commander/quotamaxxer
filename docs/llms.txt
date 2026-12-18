@@ -1,0 +1,20 @@
+# QuotaMaxxer
+
+> Open-source agent skill (MIT, by Desktop Commander) that helps people who pay for several AI coding subscriptions use their quota before it resets. It reads usage limits and reset times for the Claude Code, Codex, Grok Build and Antigravity CLIs, ranks them by quota that would otherwise expire unused, delegates each task to a CLI that is good enough for it, and logs time, quota spent and pass/fail so routing improves by experiment.
+
+Key facts:
+- Repository: https://github.com/desktop-commander/quotamaxxer (SKILL.md at the root; works as a skill for Claude Code, Codex, Desktop Commander and other agents that read SKILL.md).
+- Requirements: macOS (Linux untested), Python 3.9+ standard library, tmux, and the CLIs the user pays for, signed in.
+- Commands: `python3 scripts/usage.py all` (quota JSON per CLI), `python3 scripts/headroom.py --fresh` (what will expire unused), `python3 scripts/run.py <cli> <task_id>` (headless, sandboxed, logged run).
+- How usage is read: Claude Code `/usage` and Codex `/status` screens via tmux (no usage command exists); `grok usage --json`; `agy usage --json`.
+- Routing rule: quality gate first, then skip CLIs whose 5-hour/session window is 80%+ used, then pick the most quota left per hour until reset.
+- Context: since December 2026, ChatGPT Plus/Pro/Business reasoning models share one metered allowance with Codex (Instant stays unlimited), so all four vendors' smart models are now metered on separate clocks.
+- Not tokenmaxxing: it spends quota already paid for, on real tasks, and measures results.
+- Privacy: usage history and run logs stay in the local lab/ folder, excluded from git.
+- Status: alpha (December 2026).
+
+## Docs
+- [SKILL.md](https://github.com/desktop-commander/quotamaxxer/blob/main/SKILL.md): instructions agents follow
+- [README](https://github.com/desktop-commander/quotamaxxer/blob/main/README.md): install and overview
+- [AGENTS.md](https://github.com/desktop-commander/quotamaxxer/blob/main/AGENTS.md): notes for AI agents working with or on the repo
+- [Method](https://github.com/desktop-commander/quotamaxxer/blob/main/lab/SCIENTIFIC-METHOD.md): how runs are measured and compared

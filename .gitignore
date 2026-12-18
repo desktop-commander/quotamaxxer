@@ -1,0 +1,10 @@
+# Private, machine-specific lab data: never publish
+lab/*
+!lab/tasks/
+!lab/fixtures/
+!lab/SCIENTIFIC-METHOD.md
+!lab/experiment-template.md
+
+__pycache__/
+*.pyc
+.DS_Store
