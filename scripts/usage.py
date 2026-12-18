@@ -14,6 +14,11 @@ LAB = Path(__file__).resolve().parent.parent / "lab"
 SNAP = LAB / "snapshots"
 # Non-interactive shells often miss ~/.local/bin and Homebrew from PATH, so look there too.
 _SEARCH = [str(Path.home() / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
+if os.name == "nt":  # per-user Windows installers and apps that don't always update PATH
+    _L = os.environ.get("LOCALAPPDATA", "")
+    _SEARCH += [os.path.join(_L, "agy", "bin"), os.path.join(_L, "Programs", "OpenAI", "Codex", "bin"),
+                os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tailscale"),
+                os.path.join(os.environ.get("APPDATA", ""), "npm")]
 
 
 def find_bin(name):
@@ -25,8 +30,8 @@ def find_bin(name):
     if found:
         return found
     for d in _SEARCH:
-        p = os.path.join(d, name)
-        if os.access(p, os.X_OK):
+        p = shutil.which(name, path=d)  # handles .exe/.cmd on Windows
+        if p:
             return p
     return name  # let the call fail with a clear "not found"
 
