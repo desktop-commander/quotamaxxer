@@ -206,6 +206,11 @@
     .versus div + div { border-left: 0; border-top: 2px solid var(--ink); }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .origin { display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,32%); gap:32px; align-items:center; }
+  #watch { margin:0 auto; width:min(100%,340px); scroll-margin-top:24px; }
+  #watch iframe { display:block; width:100%; height:auto; aspect-ratio:9/16; border:3px solid var(--ink); background:var(--ink); box-shadow:6px 6px var(--sticker); }
+  #watch figcaption { margin-top:14px; text-align:center; font: bold 14px var(--mono); }
+  @media(max-width:850px) { .origin { grid-template-columns:1fr; gap:18px; } }
 </style>
 </head>
 <body>
@@ -227,6 +232,7 @@
       <div class="actions">
         <a class="btn primary" href="https://github.com/desktop-commander/quotamaxxer">Get the skill on GitHub</a>
         <a class="btn" href="#how">See how it picks</a>
+        <a class="btn" href="#watch">▶ Watch the short (2 min)</a>
       </div>
 
       <div class="shelf" aria-label="Quota left on my four subscriptions this week">
@@ -268,6 +274,7 @@
     </div>
 
     <section id="why">
+      <div class="origin">
       <div class="prose">
         <h2>Why I built it</h2>
         <p>I'm a startup founder building <a href="https://desktopcommander.app">Desktop Commander</a>, so I test a lot of AI chats, agents and bots. That means I pay for four subscriptions: Claude, ChatGPT, Google AI and Grok. Most weeks, a good part of that quota resets without ever being used.</p>
@@ -275,6 +282,11 @@
         <p>So every smart model I use is now metered, on four different clocks. QuotaMaxxer treats them as one budget. Its goal: by the end of each week, the quota across all my subscriptions is spent on real work instead of expiring.</p>
       </div>
 
+        <figure id="watch">
+          <iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/mWXL6_ySlVc" title="Why I built QuotaMaxxer" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          <figcaption><a href="https://www.youtube.com/shorts/mWXL6_ySlVc">Watch on YouTube ↗</a></figcaption>
+        </figure>
+      </div>
       <div class="versus">
         <div>
           <h3>Tokenmaxxing</h3>
