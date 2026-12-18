@@ -34,7 +34,7 @@
       "url": "https://desktop-commander.github.io/quotamaxxer/",
       "programmingLanguage": "Python",
       "license": "https://opensource.org/licenses/MIT",
-      "keywords": "AI usage limits, Claude Code usage, Codex usage limits, Antigravity CLI, Grok Build, agent skill, quota, tokenmaxxing",
+      "keywords": "AI usage limits, Claude Code usage, Codex usage limits, Antigravity CLI, Grok Build, agent skill, quota, tokenmaxxing, headless CLI login, device code sign-in, Tailscale",
       "author": {"@type": "Organization", "name": "Desktop Commander", "url": "https://desktopcommander.app"}
     },
     {
@@ -49,7 +49,9 @@
         {"@type": "Question", "name": "Is QuotaMaxxer the same as tokenmaxxing?",
          "acceptedAnswer": {"@type": "Answer", "text": "No. Tokenmaxxing means burning as many tokens as possible. QuotaMaxxer only spends quota you have already paid for, before it resets, on real tasks sent to a CLI that is good at them, and it measures the results."}},
         {"@type": "Question", "name": "Does my usage data leave my computer?",
-         "acceptedAnswer": {"@type": "Answer", "text": "No. Usage snapshots, run logs and results are written to the skill's lab folder on your machine, which is excluded from git."}}
+         "acceptedAnswer": {"@type": "Answer", "text": "No. Usage snapshots, run logs and results are written to the skill's lab folder on your machine, which is excluded from git."}},
+        {"@type": "Question", "name": "How do I sign in to Claude Code, Codex, Grok Build or Antigravity on a server with no browser?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Run python3 scripts/setup.py web --tunnel tailscale on the server and open the printed link on your phone. Each CLI gets Install, Update, Sign in and Test usage buttons. Sign-in uses each vendor's own device-code or paste-code flow, the page has a copy button for the code, only your Tailscale devices can reach it, and it shuts itself down after 30 minutes."}}
       ]
     }
   ]
@@ -370,6 +372,7 @@
             <li class="done">Reads quota and reset times from all four CLIs</li>
             <li class="done">Shows what's underused against time to reset</li>
             <li class="done">Runs a task headless on any of them and logs the result</li>
+            <li class="done">Installs, updates and signs in the CLIs from your phone</li>
             <li class="todo">Routing table built from real runs</li>
             <li class="todo">Usage-over-time charts</li>
             <li class="todo">Blind quality judge for open-ended tasks</li>
@@ -377,7 +380,7 @@
         </div>
         <div>
           <h2>Honest caveats</h2>
-          <p>It's an alpha, tested on one Mac. It finds each CLI on your PATH or in the usual install folders, and you can point it elsewhere with <code>QUOTAMAXXER_&lt;CLI&gt;_BIN</code>. Linux should work but is untested; Windows isn't supported yet, because the screen reader needs tmux.</p>
+          <p>It's an alpha, tested on one Mac and one Windows PC. It finds each CLI on your PATH or in the usual install folders, and you can point it elsewhere with <code>QUOTAMAXXER_&lt;CLI&gt;_BIN</code>. Linux should work but is untested. On Windows the setup page works, but quota reading covers only Grok and Antigravity so far, because the Claude and Codex screen reader needs tmux (WSL works).</p>
           <p>Claude and Codex usage is read from their interactive screens, because neither offers a command for it, so a CLI update can break the reader. Grok and Antigravity can also run other companies' models, so QuotaMaxxer pins their own.</p>
         </div>
       </div>
@@ -386,7 +389,7 @@
     <section id="install">
       <div class="prose">
         <h2>Install</h2>
-        <p>You need macOS, Python 3.9 or newer, tmux, and whichever of the four CLIs you pay for, signed in. Clone it into the folder your agent reads skills from:</p>
+        <p>You need macOS, Python 3.9 or newer, tmux, and whichever of the four CLIs you pay for. Clone it into the folder your agent reads skills from:</p>
 <pre><code># Claude Code
 git clone https://github.com/desktop-commander/quotamaxxer ~/.claude/skills/quotamaxxer
 # Codex
@@ -394,6 +397,10 @@ git clone https://github.com/desktop-commander/quotamaxxer ~/.codex/skills/quota
 # Desktop Commander
 git clone https://github.com/desktop-commander/quotamaxxer ~/.desktop-commander/skills/quotamaxxer</code></pre>
         <p>Then ask your agent things like "how much quota do I have left this week?" or "give this bug to whichever CLI should do it". To check without an agent, run <code>python3 scripts/headroom.py --fresh</code> in that folder.</p>
+        <h3 style="margin-top:28px">Missing a CLI, or away from the machine?</h3>
+        <p>Installing four CLIs and signing in to four accounts is the tedious part, and harder still on a server or a computer you're not sitting at. Start the setup page on that machine and open the link it prints on your phone:</p>
+<pre><code>python3 scripts/setup.py web --tunnel tailscale</code></pre>
+        <p>Each CLI gets Install, Update, Sign in and Test usage buttons. Sign-in uses each vendor's own device-code or paste-code flow, and a copy button puts the code on your clipboard, so you go straight from the page to the vendor's site. Installers show the exact command and run only after you confirm. Only your own Tailscale devices can reach the page, the link carries a random token, and the page shuts itself down after 30 minutes. Tested on macOS and Windows.</p>
       </div>
     </section>
 
@@ -408,6 +415,8 @@ git clone https://github.com/desktop-commander/quotamaxxer ~/.desktop-commander/
         <p>No. Tokenmaxxing means burning as many tokens as you can. QuotaMaxxer only spends quota you've already paid for, before it resets, on real tasks sent to a CLI that is good at them.</p>
         <h3>Does my usage data leave my computer?</h3>
         <p>No. Usage readings, run logs and results stay in the skill's <code>lab</code> folder, which is excluded from git.</p>
+        <h3>How do I sign in to these CLIs on a server with no browser?</h3>
+        <p>Run <code>python3 scripts/setup.py web --tunnel tailscale</code> on the server and open the printed link on your phone. Codex and Grok Build use device codes; Claude Code and Antigravity give you a code to paste back into the page. You sign in on the vendor's own site, so your password never passes through QuotaMaxxer.</p>
         <h3>Does it work with other CLIs?</h3>
         <p>Not yet. Each CLI needs a usage reader in <code>scripts/usage.py</code>; pull requests are welcome.</p>
       </div>

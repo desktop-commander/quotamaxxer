@@ -1,6 +1,6 @@
 ---
 name: quotamaxxer
-description: QuotaMaxxer - use every AI subscription's quota before it resets. Checks usage and reset times for the Claude Code, Codex, Grok Build and Antigravity CLIs, delegates tasks to whichever is good enough and has the most quota about to expire, runs them headless, and logs speed, quota spent and quality so routing improves over time. Use when asked how much AI quota or usage is left, what resets when, to hand a task to another CLI or agent, or to compare CLIs or models.
+description: QuotaMaxxer - use every AI subscription's quota before it resets. Checks usage and reset times for the Claude Code, Codex, Grok Build and Antigravity CLIs, delegates tasks to whichever is good enough and has the most quota about to expire, runs them headless, and logs speed, quota spent and quality so routing improves over time. Also installs, updates and signs in those CLIs, including from a phone through a short-lived setup page for machines without a browser. Use when asked how much AI quota or usage is left, what resets when, to hand a task to another CLI or agent, to compare CLIs or models, or to install, update or sign in any of these CLIs.
 ---
 
 # QuotaMaxxer
@@ -8,7 +8,7 @@ description: QuotaMaxxer - use every AI subscription's quota before it resets. C
 Spend the quota you already pay for before it resets, on work that matters, and measure the result.
 
 Run every command from this skill's folder. Layout:
-- `scripts/` - the tools: `usage.py` (read quota), `headroom.py` (what will expire unused), `run.py` (delegate one task and log it).
+- `scripts/` - the tools: `setup.py` (install, update and sign in CLIs, also from a phone), `usage.py` (read quota), `headroom.py` (what will expire unused), `run.py` (delegate one task and log it).
 - `lab/` - this machine's evidence: `ledger/`, `snapshots/`, `runs/`, `experiments/`, `STATE.md`. Private; never commit it (only `lab/tasks/`, `lab/fixtures/` and the method files are shared).
 - If `lab/LOCAL.md` exists, read it first: it holds this machine's accounts, plans and quirks.
 
@@ -20,7 +20,18 @@ Run every command from this skill's folder. Layout:
 | Grok Build | `grok` | `grok usage --json` | an xAI model, e.g. `grok-4.7` |
 | Antigravity | `agy` | `agy usage --json` | a Gemini model, e.g. `Gemini 4 Neon (Medium)` |
 
-Binaries are found on PATH, then in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`; override with `QUOTAMAXXER_<CLI>_BIN`. Grok Build and Antigravity can also run Claude and GPT models: always pin their own model, or you are measuring someone else's model through their harness.
+Binaries are found on PATH, then in the usual install folders (`~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, and on Windows `%LOCALAPPDATA%\agy\bin`, `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`, `%APPDATA%\npm`); override with `QUOTAMAXXER_<CLI>_BIN`. Grok Build and Antigravity can also run Claude and GPT models: always pin their own model, or you are measuring someone else's model through their harness.
+
+## 0. Set up the CLIs (install, update, sign in)
+```bash
+python3 scripts/setup.py doctor                         # JSON: installed, version, signed in, per CLI
+python3 scripts/setup.py web --tunnel tailscale         # setup page for the user's phone
+```
+Use this when a CLI is missing, outdated or signed out, especially on a machine without a browser (server, remote desktop, a Mac you're away from). `web` prints one JSON line with `url`; give that URL to the user. The page has Install, Update, Sign in and Test usage buttons per CLI. Sign-ins use each vendor's own device-code or paste-code flow: the page shows the link and code (with a copy button), and the user signs in on their phone.
+- `--tunnel tailscale` (recommended): reachable only from the user's Tailscale devices, over `tailscale serve --http=8765`. Needs Tailscale signed in on both ends.
+- `--tunnel cloudflare`: a public quick tunnel; add `--email you@example.com` to gate it behind a Cloudflare email PIN. Quick-tunnel hostnames can take minutes to resolve.
+- `--tunnel none`: localhost only.
+The URL carries a random token; don't post it anywhere. The page stops by itself after `--minutes` (default 30) or from its Stop button, and removes its tunnel. Never type sign-in codes or passwords into the process yourself: the user enters them on the page. Installers run vendor scripts (`curl … | bash`, `irm … | iex` on Windows) only after the user confirms on the page. A Codex that came with the Codex desktop app is updated through the app, not by the Update button.
 
 ## 1. Check quota
 ```bash
@@ -28,7 +39,7 @@ python3 scripts/usage.py all          # JSON per CLI: plan, windows [{name, used
 python3 scripts/usage.py codex        # one CLI: claude | codex | grok | agy
 python3 scripts/usage.py all --log    # also append to lab/snapshots/usage.jsonl (history)
 ```
-Takes about 40 s for all four. Claude and Codex report whole percentage points only. A usage number can lag after a run (seen with Grok). Never run two probes or runs on the same CLI at once.
+Takes about 40 s for all four. Claude and Codex are read through tmux, so on Windows only Grok and Antigravity can be read for now (run it under WSL for the other two). Claude and Codex report whole percentage points only. A usage number can lag after a run (seen with Grok). Never run two probes or runs on the same CLI at once.
 
 ## 2. See what will expire unused
 ```bash

@@ -24,6 +24,7 @@ It is not tokenmaxxing. The goal isn't to burn tokens; it's to stop paid-for quo
 
 | Step | Command | Result |
 |---|---|---|
+| Set up CLIs | `python3 scripts/setup.py web --tunnel tailscale` | A phone-friendly page to install, update and sign in each CLI |
 | Read quota | `python3 scripts/usage.py all` | % used and reset time for every window of every CLI, as JSON |
 | Find what will expire | `python3 scripts/headroom.py --fresh` | Ranking by quota left per hour until reset, with availability |
 | Delegate a task | `python3 scripts/run.py codex <task_id>` | Headless, sandboxed run in a throwaway copy, logged to a ledger |
@@ -31,7 +32,7 @@ It is not tokenmaxxing. The goal isn't to burn tokens; it's to stop paid-for quo
 
 ## Install
 
-Requirements: macOS (Linux should work, untested), Python 3.9+, `tmux`, and any of the four CLIs, installed and signed in.
+Requirements: macOS (Linux should work, untested), Python 3.9+, `tmux`, and any of the four CLIs. Missing or signed-out CLIs can be fixed with the setup page below. Windows: the setup page works; quota reading works for Grok and Antigravity only so far (Claude and Codex need tmux, so use WSL for those).
 
 Clone it into the skills folder your agent reads:
 
@@ -52,6 +53,33 @@ Without an agent:
 cd ~/.claude/skills/quotamaxxer   # or wherever you cloned it
 python3 scripts/headroom.py --fresh
 ```
+
+## Set up the CLIs, also from your phone
+
+Installing four CLIs and signing in to four accounts is the tedious part, and it's worse on a server, a remote desktop or a Mac you're away from. `setup.py` does it from a small web page:
+
+```bash
+python3 scripts/setup.py doctor                    # what's installed, which version, who's signed in
+python3 scripts/setup.py web --tunnel tailscale    # prints a URL; open it on your phone
+```
+
+Each CLI gets a card with **Install**, **Update**, **Sign in** and **Test usage**. Sign-in uses each vendor's own flow, so no passwords pass through QuotaMaxxer:
+
+| CLI | Sign-in on the page |
+|---|---|
+| Codex | device code: copy the code, open the link, paste it (turn on *Device code authorization* in ChatGPT Settings > Security if it's refused) |
+| Grok Build | device code |
+| Claude Code | open the link, sign in, paste the code back into the page |
+| Antigravity | open the link, sign in with Google, paste the code back into the page |
+
+How it stays safe:
+- **Tailscale** (`--tunnel tailscale`, recommended) serves the page only to your own Tailscale devices. `--tunnel cloudflare --email you@example.com` gives a public quick tunnel behind a Cloudflare email PIN; `--tunnel none` keeps it on localhost.
+- The URL carries a random token, and the page can only run fixed actions. It can't run arbitrary commands.
+- Installers show the exact vendor command (`curl … | bash`, or `irm … | iex` on Windows) and run only after you confirm.
+- Codes you paste go straight to the waiting sign-in process and are never logged.
+- The page shuts itself down, tunnel included, after `--minutes` (default 30) or when you press Stop.
+
+Tested on macOS and Windows; Linux should work. A Codex that came with the Codex desktop app updates through the app, not the Update button.
 
 ## How it reads each CLI
 
@@ -88,6 +116,7 @@ One test proves the plumbing, not which CLI is best.
 
 ```text
 SKILL.md                 instructions agents follow
+scripts/setup.py         install, update and sign in CLIs, from a terminal or a phone
 scripts/usage.py         read quota from each CLI
 scripts/headroom.py      rank by quota that will expire unused
 scripts/run.py           delegate one task, headless and sandboxed, and log it
@@ -100,12 +129,13 @@ Your own `lab/ledger/`, `lab/snapshots/`, `lab/runs/`, `lab/STATE.md` and `lab/L
 
 ## Status
 
-Alpha. Working: quota reading for all four CLIs, headroom ranking, headless runs with logging. Not yet: a routing table built from real runs, charts, a blind quality judge, scheduling. Issues and pull requests are welcome, especially usage readers for other CLIs.
+Alpha. Working: a setup page to install, update and sign in the CLIs (tested on macOS and Windows), quota reading for all four CLIs, headroom ranking, headless runs with logging. Not yet: a routing table built from real runs, charts, a blind quality judge, scheduling. Issues and pull requests are welcome, especially usage readers for other CLIs.
 
 ## Caveats
 
 - Usage screens change between CLI versions; the screen readers may need updating.
 - Usage percentages are shared with everything else on the account, so small runs are noisy.
 - Grok Build and Antigravity can run third-party models; QuotaMaxxer pins their own.
+- On Windows the setup page runs sign-ins without a terminal; a CLI that insists on one may not show its paste-code prompt. Cancel and sign in at the machine if a sign-in stalls.
 
 Made by [Desktop Commander](https://desktopcommander.app). MIT licensed.

@@ -4,7 +4,8 @@
 
 Key facts:
 - Repository: https://github.com/desktop-commander/quotamaxxer (SKILL.md at the root; works as a skill for Claude Code, Codex, Desktop Commander and other agents that read SKILL.md).
-- Requirements: macOS (Linux untested), Python 3.9+ standard library, tmux, and the CLIs the user pays for, signed in.
+- Requirements: macOS (Linux untested), Python 3.9+ standard library, tmux, and the CLIs the user pays for. On Windows the setup page works; quota reading covers Grok and Antigravity only (Claude Code and Codex need tmux, e.g. WSL).
+- Setup: `python3 scripts/setup.py doctor` (JSON: installed, version, signed in per CLI); `python3 scripts/setup.py web --tunnel tailscale` (a short-lived, token-protected setup page reachable from the user's phone over Tailscale, with Install, Update, Sign in and Test usage buttons per CLI; sign-in uses each vendor's device-code or paste-code flow, so it works on servers with no browser; stops itself after 30 minutes). Tested on macOS and Windows.
 - Commands: `python3 scripts/usage.py all` (quota JSON per CLI), `python3 scripts/headroom.py --fresh` (what will expire unused), `python3 scripts/run.py <cli> <task_id>` (headless, sandboxed, logged run).
 - How usage is read: Claude Code `/usage` and Codex `/status` screens via tmux (no usage command exists); `grok usage --json`; `agy usage --json`.
 - Routing rule: quality gate first, then skip CLIs whose 5-hour/session window is 80%+ used, then pick the most quota left per hour until reset.

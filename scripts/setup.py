@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""QuotaMaxxer setup: install and sign in the supported CLIs, from a terminal or a phone.
+"""QuotaMaxxer setup: install, update and sign in the supported CLIs, from a terminal or a phone.
 
 setup.py doctor                      JSON status of every CLI (installed, version, signed in)
-setup.py web [--tunnel cloudflare|tailscale|none] [--email you@example.com] [--minutes 30]
+setup.py web [--tunnel tailscale|cloudflare|none] [--email you@example.com] [--minutes 30]
              Serves a small setup page on 127.0.0.1 and, optionally, a tunnel to it.
-             The page can only run fixed actions: install, sign in, test, refresh, stop.
+             The page can only run fixed actions: install, update, sign in, test, refresh, stop.
+             macOS, Linux and Windows.
 
 Security: the page binds to localhost, every request needs a random token from the URL,
 sign-in codes typed on the page go straight into the waiting sign-in process and are never
@@ -30,7 +31,7 @@ CLIS = {
     "codex": {"name": "Codex", "vendor": "OpenAI",
               "install": "npm install -g @openai/codex",
               "login": ["login", "--device-auth"], "flow": "device",
-              "tip": "Open the link and enter the code. If it's refused, turn on Device code "
+              "tip": "Copy the code, open the link and paste it. If it's refused, turn on Device code "
                      "authorization in ChatGPT Settings > Security."},
     "grok": {"name": "Grok Build", "vendor": "SpaceXAI",
              "install": "curl -fsSL https://x.ai/cli/unified/install.sh | bash",
@@ -223,8 +224,16 @@ class State:
         if kind == "install":
             argv = shell(CLIS[cli]["install"])
         elif kind == "update":
-            argv = [usage.find_bin(cli)] + CLIS[cli]["update"] if "update" in CLIS[cli] \
-                else shell(CLIS[cli]["update_shell"])
+            where = str(usage.find_bin(cli) or "").replace("\\", "/").lower()
+            if cli == "codex" and ("programs/openai/codex" in where or "/applications/" in where):
+                # Bundled with the Codex desktop app: npm would install a second, separate copy.
+                msg = ("This Codex came with the Codex desktop app (" + where + "). "
+                       "Update the app itself; it updates this CLI too.")
+                argv = [sys.executable, "-c", "import sys;print(sys.argv[1]);sys.exit(3)", msg]
+            elif "update" in CLIS[cli]:
+                argv = [usage.find_bin(cli)] + CLIS[cli]["update"]
+            else:
+                argv = shell(CLIS[cli]["update_shell"])
         elif kind == "login":
             argv = [usage.find_bin(cli)] + CLIS[cli]["login"]
         elif kind == "test":
@@ -417,7 +426,8 @@ button.primary{background:var(--ink);color:#fff}button:disabled{opacity:.45;curs
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .job{margin-top:12px;background:var(--sticker);padding:12px 14px;border-radius:2px}
 .job .what{font-weight:600}
-.code{font:800 40px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.04em;margin:6px 0}
+.code{font:800 40px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.04em;margin:6px 0;user-select:all;-webkit-user-select:all}
+.coderow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .go{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;padding:10px 14px;margin:6px 0;border-radius:2px;word-break:break-all}
 .paste{display:flex;gap:8px;margin-top:8px}.paste input{flex:1;min-width:0;font:16px monospace;padding:9px;border:2px solid var(--ink);border-radius:2px}
 details{margin-top:8px}pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:#fff;padding:8px;max-height:220px;overflow:auto;margin:6px 0 0}
@@ -435,15 +445,26 @@ const T=new URLSearchParams(location.search).get('t')||sessionStorage.getItem('q
 let last=null, openLogs=new Set();
 const api=(p,b)=>fetch(p,{method:b===undefined?'GET':'POST',headers:{'X-Token':T,'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}).then(r=>r.json());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let confirmInstall=null, drafts={};
+let confirmInstall=null, drafts={}, copied=null;
+function copyText(s){
+  // navigator.clipboard needs https or localhost; a tailnet http page gets the older copy path.
+  let ok=false;
+  const ta=document.createElement('textarea');ta.value=s;ta.setAttribute('readonly','');
+  ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);
+  ta.select();ta.setSelectionRange(0,s.length);
+  try{ok=document.execCommand('copy')}catch(e){}
+  ta.remove();
+  if(!ok&&navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(s).catch(()=>{});ok=true}
+  return ok}
 function jobFor(cli,jobs){const js=jobs.filter(j=>j.cli===cli);return js[js.length-1]}
 function jobHtml(j,info){
   const label={install:'Installing',update:'Updating',login:'Signing in',test:'Reading usage'}[j.kind];
   const fin={install:'Installed',update:'Update finished',login:'Sign-in finished',test:'Usage read'}[j.kind];
   let h=`<div class="job" data-job="${j.id}"><div class="what">${j.done?(j.rc===0?fin:label+' stopped (exit '+esc(j.rc)+')'):label+'… '+j.seconds+'s'}</div>`;
   if(j.kind==='login'&&!j.done){
-    if(j.urls.length) h+=`<div><a class="go" href="${esc(j.urls[j.urls.length-1])}" target="_blank" rel="noopener noreferrer">Open the sign-in page</a></div>`;
-    if(j.code) h+=`<div>Enter this code there:</div><div class="code">${esc(j.code)}</div>`;
+    if(j.code) h+=`<div>Your code:</div><div class="coderow"><div class="code">${esc(j.code)}</div><button data-copy="${esc(j.code)}">${copied===j.code?'Copied':'Copy code'}</button></div>`;
+    if(j.urls.length) h+=`<div><a class="go" href="${esc(j.urls[j.urls.length-1])}" target="_blank" rel="noopener noreferrer" ${j.code?`data-copy="${esc(j.code)}"`:''}>${j.code?'Copy code and open the sign-in page':'Open the sign-in page'}</a></div>`;
+    if(j.code) h+=`<div class="tip">Paste the code on that page.</div>`;
     if(j.wants_input) h+=`<div class="paste"><input id="in-${j.id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the code from the sign-in page" value="${esc(drafts[j.id]||'')}"><button class="primary" data-send="${j.id}">Send</button></div>`;
     h+=`<div class="tip">${esc(info.tip)}</div>`;
   }
@@ -471,6 +492,7 @@ function render(s){
 }
 async function tick(){try{render(await api('api/state'))}catch(e){document.getElementById('app').innerHTML='<div class="stopped"><h1>Setup page stopped</h1><p>Start it again with setup.py web.</p></div>';return}setTimeout(tick,2000)}
 document.addEventListener('click',async e=>{const t=e.target;
+  if(t.dataset.copy){const ok=copyText(t.dataset.copy);if(t.tagName==='BUTTON'){copied=ok?t.dataset.copy:null;t.textContent=ok?'Copied':'Press and hold the code to copy';}return}
   if(t.id==='refresh'){await api('api/refresh',{});return}
   if(t.id==='stop'){if(confirm('Stop the setup page and its tunnel?')){await api('api/stop',{});}return}
   if(t.dataset.ask){confirmInstall=t.dataset.ask;if(last)render(last);return}
