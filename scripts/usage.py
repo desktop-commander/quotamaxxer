@@ -13,12 +13,30 @@ from pathlib import Path
 LAB = Path(__file__).resolve().parent.parent / "lab"
 SNAP = LAB / "snapshots"
 # Non-interactive shells often miss ~/.local/bin and Homebrew from PATH, so look there too.
-_SEARCH = [str(Path.home() / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
+_SEARCH = [str(Path.home() / ".local/bin"), str(Path.home() / ".grok/bin"),
+           "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
 if os.name == "nt":  # per-user Windows installers and apps that don't always update PATH
     _L = os.environ.get("LOCALAPPDATA", "")
     _SEARCH += [os.path.join(_L, "agy", "bin"), os.path.join(_L, "Programs", "OpenAI", "Codex", "bin"),
                 os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tailscale"),
                 os.path.join(os.environ.get("APPDATA", ""), "npm")]
+
+
+def _saved_path():
+    """Windows: PATH as saved now in the registry. An installer that ran after this process
+    started (e.g. from the setup page) adds its folder there, not to our inherited PATH."""
+    if os.name != "nt":
+        return []
+    import winreg
+    dirs = []
+    for root, key in ((winreg.HKEY_CURRENT_USER, "Environment"),
+                      (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")):
+        try:
+            with winreg.OpenKey(root, key) as k:
+                dirs += os.path.expandvars(winreg.QueryValueEx(k, "Path")[0]).split(";")
+        except OSError:
+            pass
+    return [d for d in dirs if d]
 
 
 def find_bin(name):
@@ -29,7 +47,7 @@ def find_bin(name):
     found = shutil.which(name)
     if found:
         return found
-    for d in _SEARCH:
+    for d in _SEARCH + _saved_path():
         p = shutil.which(name, path=d)  # handles .exe/.cmd on Windows
         if p:
             return p

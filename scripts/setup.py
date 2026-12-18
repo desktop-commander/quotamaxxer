@@ -245,6 +245,9 @@ class State:
         def after():
             while not j.done:
                 time.sleep(1)
+            if IS_WIN:  # pick up folders the installer just added to the saved PATH
+                cur = os.environ.get("PATH", "").split(";")
+                os.environ["PATH"] = ";".join(cur + [d for d in usage._saved_path() if d not in cur])
             self.refresh(cli)
         threading.Thread(target=after, daemon=True).start()
         return j
