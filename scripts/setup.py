@@ -400,8 +400,11 @@ def main():
     print(json.dumps({"url": "%s/?t=%s" % (base, STATE.token), "local": "http://127.0.0.1:%d/?t=%s" % (port, STATE.token),
                       "tunnel": ARGS["tunnel"], "email_gate": bool(ARGS["email"]) and ARGS["tunnel"] == "cloudflare",
                       "stops_in_minutes": int(opt("--minutes", "30"))}), flush=True)
-    threading.Timer(max(1, STATE.deadline - time.time()), shutdown).start()
+    timer = threading.Timer(max(1, STATE.deadline - time.time()), shutdown)
+    timer.daemon = True  # Stop button must end the process, not wait for the auto-stop timer
+    timer.start()
     SERVER.serve_forever()
+    timer.cancel()
 
 
 PAGE = r"""<!DOCTYPE html>
