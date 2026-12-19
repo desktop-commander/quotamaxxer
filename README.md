@@ -32,7 +32,7 @@ It is not tokenmaxxing. The goal isn't to burn tokens; it's to stop paid-for quo
 
 ## Install
 
-Requirements: macOS (Linux should work, untested), Python 3.9+, `tmux`, and any of the four CLIs. Missing or signed-out CLIs can be fixed with the setup page below. Windows: the setup page works; quota reading works for Grok and Antigravity only so far (Claude and Codex need tmux, so use WSL for those).
+Requirements: macOS (Linux should work, untested), Python 3.9+, `tmux`, and any of the four CLIs. Missing or signed-out CLIs can be fixed with the setup page below. Windows: the setup page and Grok/Antigravity quota reading are tested. Codex now uses a structured app-server probe without tmux, verified on macOS but not yet Windows. Claude still needs tmux (e.g. WSL).
 
 Clone it into the skills folder your agent reads:
 
@@ -86,11 +86,11 @@ Tested on macOS and Windows; Linux should work. A Codex that came with the Codex
 | CLI | Source | Precision |
 |---|---|---|
 | Claude Code | `/usage` screen, read through a detached tmux session | whole % |
-| Codex | `/status` screen, read through tmux | whole % |
+| Codex | app-server `account/rateLimits/read`, with tmux `/status` fallback | whole % |
 | Grok Build | `grok usage --json` | 0.1 %; can lag after a run |
 | Antigravity | `agy usage --json` | fractional; weekly window starts on first use |
 
-Neither Claude Code nor Codex has a command that prints usage, so their screens are read. The probe opens the CLI in an empty folder (`~/.cache/quotamaxxer/probe`), sends the slash command, reads the screen and closes it. It sends no prompt to the model. Override any binary path with `QUOTAMAXXER_<CLI>_BIN` and the time zone with `QUOTAMAXXER_TZ`.
+Codex uses its local structured app-server API first. For Claude and the Codex terminal fallback, the probe opens the CLI in an empty folder (`~/.cache/quotamaxxer/probe`), sends the slash command, reads the screen and closes it. It sends no prompt to the model. Override any binary path with `QUOTAMAXXER_<CLI>_BIN` and the time zone with `QUOTAMAXXER_TZ`.
 
 ## How it picks a CLI
 

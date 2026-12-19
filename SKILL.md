@@ -16,7 +16,7 @@ Run every command from this skill's folder. Layout:
 | CLI | Binary | How usage is read | Pin this model |
 |---|---|---|---|
 | Claude Code | `claude` | `/usage` screen, read through tmux | your choice (default model) |
-| Codex | `codex` | `/status` screen, read through tmux | your choice (default model) |
+| Codex | `codex` | app-server `account/rateLimits/read`; tmux `/status` fallback | your choice (default model) |
 | Grok Build | `grok` | `grok usage --json` | an xAI model, e.g. `grok-4.7` |
 | Antigravity | `agy` | `agy usage --json` | a Gemini model, e.g. `Gemini 4 Neon (Medium)` |
 
@@ -39,7 +39,7 @@ python3 scripts/usage.py all          # JSON per CLI: plan, windows [{name, used
 python3 scripts/usage.py codex        # one CLI: claude | codex | grok | agy
 python3 scripts/usage.py all --log    # also append to lab/snapshots/usage.jsonl (history)
 ```
-Takes about 40 s for all four. Claude and Codex are read through tmux, so on Windows only Grok and Antigravity can be read for now (run it under WSL for the other two). Claude and Codex report whole percentage points only. A usage number can lag after a run (seen with Grok). Never run two probes or runs on the same CLI at once.
+Takes about 40 s for all four. Claude uses tmux; Codex prefers structured app-server quota reads (verified on macOS, Windows not yet tested), with tmux fallback. Claude and Codex report whole percentage points only. A usage number can lag after a run (seen with Grok). Never run two probes or runs on the same CLI at once.
 
 ## 2. See what will expire unused
 ```bash

@@ -140,7 +140,7 @@ def probe_agy():
     return snap("agy", d.get("status") == "SUCCESS", windows=wins)
 
 
-def probe_codex():
+def probe_codex_screen():
     screen = tmux_screen(BIN["codex"], "/status", r"Weekly limit:.*left")
     wins = []
     for name, pct, reset in re.findall(r"(5h limit|Weekly limit):.*?(\d+)% left \(resets ([^)]+)\)", screen):
@@ -152,6 +152,70 @@ def probe_codex():
     s = snap("codex", True, windows=wins)
     s["model"] = model.group(1).strip() if model else None
     return s
+
+
+def probe_codex():
+    """Prefer the installed Codex app-server protocol over terminal scraping."""
+    messages = [
+        {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "quotamaxxer", "version": "1.0"}}},
+        {"method": "initialized"},
+        {"id": 2, "method": "account/rateLimits/read"},
+    ]
+    try:
+        # Keep stdin open until the reply arrives; EOF can stop the server early.
+        import threading
+        import queue
+        proc = subprocess.Popen([BIN["codex"], "app-server"], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            replies = queue.Queue()
+            def reader():
+                for line in proc.stdout:
+                    try:
+                        replies.put(json.loads(line))
+                    except ValueError:
+                        continue
+                replies.put(None)
+            threading.Thread(target=reader, daemon=True).start()
+            for msg in messages:
+                proc.stdin.write(json.dumps(msg) + "\n")
+            proc.stdin.flush()
+            deadline = time.monotonic() + 20
+            while True:
+                reply = replies.get(timeout=max(0.01, deadline - time.monotonic()))
+                if reply is None:
+                    raise RuntimeError("app-server closed before quota reply")
+                if reply.get("id") == 2:
+                    break
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("quota reply timed out")
+            limits = reply.get("result", {}).get("rateLimits") or {}
+            wins = []
+            for key in ("primary", "secondary"):
+                w = limits.get(key) or {}
+                pct, mins, reset = w.get("usedPercent"), w.get("windowDurationMins"), w.get("resetsAt")
+                if pct is None or mins is None:
+                    continue
+                name = {300: "5h", 10080: "weekly"}.get(mins, str(mins) + "m")
+                wins.append({"name": name, "used_pct": pct,
+                             "resets": datetime.fromtimestamp(reset, timezone.utc).isoformat() if reset else None})
+            if not wins:
+                raise RuntimeError("no structured quota windows")
+            result = snap("codex", True, windows=wins, plan=limits.get("planType"))
+            result["source"] = "app-server/account/rateLimits/read"
+            return result
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+    except Exception as e:
+        result = probe_codex_screen()
+        result["source"] = "terminal-fallback"
+        result["structured_error"] = type(e).__name__ + ": " + str(e)
+        return result
 
 
 def probe_claude():
