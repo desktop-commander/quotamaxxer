@@ -32,7 +32,7 @@ It is not tokenmaxxing. The goal isn't to burn tokens; it's to stop paid-for quo
 
 ## Install
 
-Requirements: macOS (Linux should work, untested), Python 3.9+, `tmux`, and any of the four CLIs. Missing or signed-out CLIs can be fixed with the setup page below. Windows: the setup page and Grok/Antigravity quota reading are tested. Codex now uses a structured app-server probe without tmux, verified on macOS but not yet Windows. Claude still needs tmux (e.g. WSL).
+Requirements: macOS (Linux should work, untested), Python 3.9+, `tmux`, and any of the four CLIs. Missing or signed-out CLIs can be fixed with the setup page below. Windows: the setup page and Grok/Antigravity quota reading are tested. Codex now uses a structured app-server probe without tmux, verified on macOS and Windows. Claude still needs tmux (e.g. WSL).
 
 Clone it into the skills folder your agent reads:
 

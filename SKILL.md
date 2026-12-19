@@ -39,7 +39,7 @@ python3 scripts/usage.py all          # JSON per CLI: plan, windows [{name, used
 python3 scripts/usage.py codex        # one CLI: claude | codex | grok | agy
 python3 scripts/usage.py all --log    # also append to lab/snapshots/usage.jsonl (history)
 ```
-Takes about 40 s for all four. Claude uses tmux; Codex prefers structured app-server quota reads (verified on macOS, Windows not yet tested), with tmux fallback. Claude and Codex report whole percentage points only. A usage number can lag after a run (seen with Grok). Never run two probes or runs on the same CLI at once.
+Takes about 40 s for all four. Claude uses tmux; Codex prefers structured app-server quota reads (verified on macOS and Windows), with tmux fallback. Claude and Codex report whole percentage points only. A usage number can lag after a run (seen with Grok). Never run two probes or runs on the same CLI at once.
 
 ## 2. See what will expire unused
 ```bash
